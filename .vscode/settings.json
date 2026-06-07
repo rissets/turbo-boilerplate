@@ -1,0 +1,17 @@
+{
+  // Mengaktifkan ESLint untuk membaca flat config terbaru
+  "eslint.useFlatConfig": true,
+
+  // Menjalankan validasi secara real-time untuk TypeScript dan React
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ],
+
+  // SIHIR UTAMA: Otomatis memperbaiki semua rule yang bisa di-auto-fix saat file di-save
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  }
+}

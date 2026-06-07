@@ -1,0 +1,41 @@
+apps/
+├── web/
+│   ├── app/ # ROUTING LAYER Next.js
+│   │   ├── (auth)/ # Route group auth
+│   │   │   ├── login/page.tsx # Hanya panggil <LoginForm /> dari features
+│   │   │   └── register/page.tsx # Hanya panggil <RegisterForm /> dari features
+│   │   ├── (dashboard)/dashboard/page.tsx
+│   │   ├── layout.tsx # Root layout
+│   │   ├── page.tsx # Landing page
+│   │   └── global.css # Style global
+│   │
+│   ├── features/ # BUSINESS LOGIC LAYER web
+│   │   ├── auth/
+│   │   │   ├── components/
+│   │   │   ├── hooks/
+│   │   │   ├── schemas/
+│   │   │   ├── services/
+│   │   │   ├── types/
+│   │   │   └── index.ts # public API feature
+│   │   └── products/
+│   │       ├── components/
+│   │       ├── hooks/
+│   │       ├── services/
+│   │       └── index.ts
+│   │
+│   └── shared/ # SHARED LAYER web
+│       ├── api/
+│       ├── components/
+│       ├── constants/
+│       ├── hooks/
+│       └── utils/
+│
+└── mobile/
+	├── app/ # ROUTING LAYER Expo Router
+	│   ├── _layout.tsx
+	│   └── index.tsx
+	├── features/ # BUSINESS LOGIC LAYER mobile
+	│   └── auth/
+	│       └── services/
+	└── shared/ # SHARED LAYER mobile
+		└── api/

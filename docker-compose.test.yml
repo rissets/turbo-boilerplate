@@ -1,0 +1,10 @@
+services:
+  backend-test:
+    build:
+      context: .
+      dockerfile: infra/docker/backend/Dockerfile
+      target: dev
+    env_file: .env.example
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.testing
+    command: ["pytest", "-q"]

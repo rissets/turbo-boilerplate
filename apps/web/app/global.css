@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 33% 98%;
+    --foreground: 222 47% 11%;
+    --primary: 185 84% 32%;
+    --primary-foreground: 180 100% 98%;
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 45%;
+    --border: 214 32% 84%;
+    --input: 214 32% 84%;
+    --ring: 185 84% 32%;
+    --radius: 0.9rem;
+  }
+
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 40% 98%;
+    --primary: 181 91% 42%;
+    --primary-foreground: 222 47% 7%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 181 91% 42%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+.grid-fade {
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.42) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black, transparent 72%);
+}

@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  frontend:
+    name: Client apps
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Detect selected clients
+        id: clients
+        run: |
+          echo "has_web=$([ -d apps/web ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_mobile=$([ -d apps/mobile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Lint web app
+        if: steps.clients.outputs.has_web == 'true'
+        run: pnpm --filter @turbo-boilerplate/web lint
+
+      - name: Build web app
+        if: steps.clients.outputs.has_web == 'true'
+        run: pnpm --filter @turbo-boilerplate/web build
+
+      - name: Test web app
+        if: steps.clients.outputs.has_web == 'true'
+        run: pnpm --filter @turbo-boilerplate/web test
+
+      - name: Lint mobile app
+        if: steps.clients.outputs.has_mobile == 'true'
+        run: pnpm --filter @turbo-boilerplate/mobile lint
+
+      - name: Build mobile app placeholder
+        if: steps.clients.outputs.has_mobile == 'true'
+        run: pnpm --filter @turbo-boilerplate/mobile build
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r backend/requirements/dev.txt
+
+      - name: Compile Python files
+        run: python -m compileall -q backend
+
+      - name: Run Django checks
+        working-directory: backend
+        env:
+          DJANGO_READ_DOTENV: "False"
+          DATABASE_URL: sqlite:///db.sqlite3
+          USE_S3: "False"
+        run: python manage.py check
+
+      - name: Verify migrations
+        working-directory: backend
+        env:
+          DJANGO_READ_DOTENV: "False"
+          DATABASE_URL: sqlite:///db.sqlite3
+          USE_S3: "False"
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run backend tests
+        working-directory: backend
+        env:
+          DJANGO_READ_DOTENV: "False"
+          DATABASE_URL: sqlite:///db.sqlite3
+          USE_S3: "False"
+        run: pytest
+
+  docker-compose:
+    name: Docker Compose config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate compose config
+        run: docker compose config -q

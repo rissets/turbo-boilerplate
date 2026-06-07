@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load i18n unfold %}
+
+{% block content %}
+  {% component "unfold/components/container.html" %}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {% for card in cards %}
+        {% component "unfold/components/card.html" %}
+          {% component "unfold/components/text.html" %}
+            {{ card.title }}
+          {% endcomponent %}
+          {% component "unfold/components/title.html" %}
+            {{ card.metric }}
+          {% endcomponent %}
+        {% endcomponent %}
+      {% endfor %}
+    </div>
+  {% endcomponent %}
+{% endblock %}

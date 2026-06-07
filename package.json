@@ -1,0 +1,31 @@
+{
+  "name": "turbo-boilerplate",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "setup:apps": "node scripts/select-apps.mjs",
+    "setup:web": "node scripts/select-apps.mjs web",
+    "setup:mobile": "node scripts/select-apps.mjs mobile",
+    "setup:both": "node scripts/select-apps.mjs both",
+    "dev": "turbo dev",
+    "dev:web": "pnpm --filter @turbo-boilerplate/web dev",
+    "dev:mobile": "pnpm --filter @turbo-boilerplate/mobile dev",
+    "dev:mobile:ios": "pnpm --filter @turbo-boilerplate/mobile ios",
+    "dev:mobile:android": "pnpm --filter @turbo-boilerplate/mobile android",
+    "dev:mobile:web": "pnpm --filter @turbo-boilerplate/mobile web",
+    "test:backend": "cd backend && DJANGO_READ_DOTENV=False DATABASE_URL=sqlite:///db.sqlite3 USE_S3=False pytest",
+    "docker:dev": "docker compose --profile web -f docker-compose.yml up --build",
+    "docker:dev:api": "docker compose -f docker-compose.yml up --build",
+    "docker:dev:web": "docker compose --profile web -f docker-compose.yml up --build",
+    "docker:test": "docker compose -f docker-compose.yml -f docker-compose.test.yml run --rm backend-test",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "format": "prettier --write .",
+    "generate:api": "pnpm --filter @turbo-boilerplate/web generate:api"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.5.4"
+  }
+}

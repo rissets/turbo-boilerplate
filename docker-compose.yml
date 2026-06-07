@@ -1,0 +1,155 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-turbo}
+      POSTGRES_USER: ${POSTGRES_USER:-turbo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-turbo}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/scripts/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-turbo} -d ${POSTGRES_DB:-turbo}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-01-17T23-25-50Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-turbo-media}
+    volumes:
+      - ./infra/scripts/minio-init:/scripts:ro
+    entrypoint: ["/bin/sh", "/scripts/init.sh"]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: .
+      dockerfile: infra/docker/backend/Dockerfile
+      target: dev
+    env_file: .env.example
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./infra:/app/infra
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/health/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    command: ["/bin/sh", "/app/infra/docker/backend/entrypoint.sh", "dev"]
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: infra/docker/backend/Dockerfile
+      target: dev
+    env_file: .env.example
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - ./backend:/app/backend
+      - ./infra:/app/infra
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["/bin/sh", "/app/infra/docker/backend/entrypoint.sh", "worker"]
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: infra/docker/backend/Dockerfile
+      target: dev
+    env_file: .env.example
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - ./backend:/app/backend
+      - ./infra:/app/infra
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["/bin/sh", "/app/infra/docker/backend/entrypoint.sh", "beat"]
+
+  web:
+    profiles:
+      - web
+    build:
+      context: .
+      dockerfile: infra/docker/frontend/Dockerfile
+      target: dev
+    env_file: .env.example
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./apps/web:/app/apps/web
+      - ./package.json:/app/package.json
+      - ./pnpm-lock.yaml:/app/pnpm-lock.yaml
+      - ./pnpm-workspace.yaml:/app/pnpm-workspace.yaml
+      - ./turbo.json:/app/turbo.json
+      - web_node_modules:/app/node_modules
+      - web_package_node_modules:/app/apps/web/node_modules
+    depends_on:
+      - backend
+    command: ["pnpm", "--filter", "@turbo-boilerplate/web", "dev"]
+
+volumes:
+  postgres_data:
+  minio_data:
+  web_node_modules:
+  web_package_node_modules:
